@@ -290,8 +290,13 @@ class MarioGnW(Device, name="mario"):
             if 0 <= at and at + 4 * self.SONG_LYRIC_POINTERS <= len(data):
                 break
         else:
-            raise InvalidStockRomError("No rwdata block holds the Mario song's lyric table.")
-        groups = [bytes(data[at + n * g : at + n * (g + 1)]) for g in range(len(self.SONG_LYRIC_GROUPS))]
+            raise InvalidStockRomError(
+                "No rwdata block holds the Mario song's lyric table."
+            )
+        groups = [
+            bytes(data[at + n * g : at + n * (g + 1)])
+            for g in range(len(self.SONG_LYRIC_GROUPS))
+        ]
         for lang, group in enumerate(self.SONG_LYRIC_GROUPS):
             data[at + n * lang : at + n * (lang + 1)] = groups[group]
 

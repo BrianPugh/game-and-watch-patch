@@ -2,19 +2,19 @@
   "configs": {
     "amalgam": {
       "external_flash_patched.bin": "d0968a503d0ed69979f3ce261c620de91b1736ba",
-      "internal_flash_patched.bin": "78a98d14501fc64a76f3b1f2f5039c8fca070604"
+      "internal_flash_patched.bin": "ef53abcd741acd7da885ea7f05b5f2eaccd651e5"
     },
     "amalgam_sd": {
       "external_flash_patched.bin": "d1a97d4a33077f196acc6c739715a6a8b264564c",
-      "internal_flash_patched.bin": "a40a2ee87e2473f3d46baad12919a1d7bfda2382"
+      "internal_flash_patched.bin": "fcf6be9f52e13b70c433dd4c8e13191d733e6066"
     },
     "amalgam_xip": {
       "external_flash_patched.bin": "0abfbd70366a8548eb06150662e2ca0cae557d9f",
-      "internal_flash_patched.bin": "fe080dcd99114885dd8ae1030049f8da9113d938"
+      "internal_flash_patched.bin": "ccbcb2e1ed27692cba11079393c080642ec34f2e"
     },
     "mario": {
       "external_flash_patched.bin": "bf0cf36ebdbe9493bd0b7c4072d5bfab43b7928c",
-      "internal_flash_patched.bin": "9c0d521c82dfbf8423d1f241a6f7c38c148bb5e2"
+      "internal_flash_patched.bin": "bfb6b64f8b0016197d40647288d1a0cb40433ac1"
     },
     "mario_clock_only": {
       "external_flash_patched.bin": "62eda149f6b159a89fefee9f88f5fcf052c47f9a",
@@ -30,7 +30,7 @@
     },
     "mario_options": {
       "external_flash_patched.bin": "92b32284b2f51ac6027eb487f26fff7ae7008d05",
-      "internal_flash_patched.bin": "a044a419b4116084104d74310375f21d219f262c"
+      "internal_flash_patched.bin": "a6af4077da1d77122a1be240b17f7ffbcaf4b68b"
     },
     "mario_relocate": {
       "external_flash_patched.bin": "63f58c707901db5645c71be52bdd4ad053e63806",
@@ -39,7 +39,7 @@
     },
     "mario_xip": {
       "external_flash_patched.bin": "a15ab25e3373decdd29d82c266f79bf4e8f3cfdb",
-      "internal_flash_patched.bin": "f5984be0d412c3e16db5fd45bbbe62a4c50ed72a"
+      "internal_flash_patched.bin": "fdb39f0d27e17c8a1cb1c2e354c69dc377524703"
     },
     "zelda": {
       "external_flash_patched.bin": "6b40bbb0e223bd45bad234cebc14492440145326",

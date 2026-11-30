@@ -142,3 +142,32 @@ void stock_mario_nvram_set(uint32_t id, uint32_t value);
  * more 5 frames apart.
  */
 void stock_mario_clock_tick_sound(uint8_t *nes_ram);
+
+/*******************************************************************************
+ * Saving SMB1's and SMB2's states (saves_mario.c). See tools/re/mario.syms.
+ ******************************************************************************/
+
+/** The NES context, and what main_loop_tick passes nes_run_frame (0x300 below it). */
+#define MARIO_NES ((uint8_t *)0x20001580)
+#define MARIO_NES_FRAME ((uint8_t *)0x20001280)
+#define MARIO_G_STATE ((uint8_t *)0x20001034)
+/** g_state+9: 0 while no mode switch or reload is going on. */
+static volatile uint8_t * const g_state_transition = (uint8_t *)0x2000103d;
+/** g_state+0x60: the NES core's work RAM (SMB2's FDS RAM at +0x12d40). */
+static uint8_t * volatile * const g_nes_ram = (uint8_t * volatile *)0x20001094;
+/** flash_write_prepare's result: 0 if the flash can be written. */
+static volatile uint32_t * const stock_mario_flash_status = (uint32_t *)0x20010e0c;
+
+void stock_mario_smb1_state_save(uint8_t *statebuf, uint8_t *nes);
+void stock_mario_smb2_state_save(uint8_t *statebuf, uint8_t *nes, uint8_t *ram);
+void stock_mario_smb1_state_restore(uint8_t *nes, uint8_t *ram, uint8_t *statebuf);
+void stock_mario_smb2_state_restore(uint8_t *nes, uint8_t *ram, uint8_t *statebuf);
+void stock_mario_smb1_rom_patch(uint8_t *nes);
+void stock_mario_smb2_disk_patch(uint8_t *disk);
+void stock_mario_nes_run_frame(uint8_t *frame);   // MARIO_NES_FRAME
+void stock_mario_nvram_commit(void);
+/** External flash (dev 0): before erasing or programming, memory-mapped reads go off. */
+void stock_mario_flash_write_prepare(void);
+int32_t stock_mario_flash_erase(uint32_t dev, uint32_t addr, uint32_t type);
+int32_t stock_mario_flash_program(uint32_t dev, const uint8_t *buf, uint32_t addr, uint32_t len);
+int32_t stock_mario_flash_enable_memory_mapped(uint32_t dev, uint32_t arg);

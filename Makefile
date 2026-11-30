@@ -96,6 +96,12 @@ include $(BUILD_DIR)/config.mk
 GNW_DEVICE_LOWER := $(shell echo "$(GNW_DEVICE)" | tr 'A-Z' 'a-z')
 
 MARIO_SOURCES = Core/Src/game_select_mario.c Core/Src/mario.c
+# --save-states: SMB1's and SMB2's states in external flash.
+ifneq ($(filter -DMARIO_SAVE_STATES,$(CONFIG_DEFS)),)
+MARIO_SOURCES += Core/Src/saves_mario.c Core/Src/lz4_block.c
+SAVES_LDFLAGS = -Wl,--undefined=mario_saves_power_off -Wl,--undefined=mario_smb1_resumed \
+	-Wl,--undefined=mario_smb2_restore -Wl,--undefined=MARIO_SAVES -Wl,--undefined=MARIO_SAVES_SMB2
+endif
 ZELDA_SOURCES = Core/Src/game_select_zelda.c Core/Src/zelda.c
 
 # --device=amalgam: one image for both firmwares (patches/amalgam.py).
@@ -220,7 +226,7 @@ LDFLAGS = $(MCU) -specs=nano.specs -T$(LDSCRIPT) $(LIBDIR) $(LIBS) -Wl,-Map=$(BU
 		  $(AMALGAM_LDFLAGS) \
 
 # Empty when no model keeps its sleep images.
-LDFLAGS += $(SLEEP_LDFLAGS)
+LDFLAGS += $(SLEEP_LDFLAGS) $(SAVES_LDFLAGS)
 
 # default action: build all
 all: $(BUILD_DIR)/$(TARGET).elf $(BUILD_DIR)/$(TARGET).hex $(BUILD_DIR)/$(TARGET).bin $(BUILD_DIR)/internal_flash_patched.bin

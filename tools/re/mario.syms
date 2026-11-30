@@ -219,6 +219,7 @@
 0x08004af2 func nvram_reset                          # fills nvram_ram with 0xff and writes both banks (leaving main()'s power loop)
 0x08004d64 func flash_read                           # (dev, ...): external NOR read via flash_cmd_read (0x6b quad-output fast read); -2 if dev != 0
 0x08004d8a func flash_read_quad_io                   # (dev, ...): read via flash_cmd_read_quad_io (4-line address/data)
+0x080047e8 func flash_write_prepare                  # nvram_write's setup: flash_disable_memory_mapped, a quad-I/O read, quad mode on; its result into flash_status
 0x08004db6 func flash_program                        # (dev, buf, addr, len): WREN + page program in 256-byte pages, polls WIP
 0x08004e3c func flash_erase                          # (dev, addr, type 0/1/2): sector 4K (0x20) / block 32K (0x52) / block 64K (0xd8); timeouts 500/3000/6000 ms
 0x08004ea4 func flash_enable_memory_mapped           # flash_cmd_memory_mapped(handle, quad); state = 2
@@ -561,6 +562,7 @@
 0x20010b78 data hadc2                                # ADC_HandleTypeDef
 0x20010c40 data hospi1                               # OSPI_HandleTypeDef
 0x20010ca0 data ball_ctx                             # Mario counterpart of vermin_ctx (same helper code); BALL game state (UNVERIFIED)
+0x20010e0c data flash_status                         # flash_write_prepare's result (0: ok, 1-4: its failing step); the nvram writer skips writing unless 0
 0x20010e28 data hwwdg1                               # WWDG_HandleTypeDef
 0x20010e54 data hdac1                                # DAC_HandleTypeDef
 0x20010e68 data hdac2                                # DAC_HandleTypeDef
@@ -581,3 +583,14 @@
 0x900c0218 func rand_lcg_veneer
 0x900c0248 func aeabi_llsr_veneer
 0x900c0250 func aeabi_llsl_veneer
+# --- SMB1/SMB2 states (--save-states, Core/Src/saves_mario.c). statebuf: g_state+0x68 (SMB1), g_state+0x6c (SMB2); main_loop_tick's loads
+#   restore a valid one (0x080069e4, 0x08006a6c) and skip the reset path. MX_WWDG1_Init: counter and window 0x69, so a refresh only counts below 0x69.
+0x0800b494 func nes_run_frame                        # (0x20001280, main_loop_tick's literal 0x0800736c; the NES context 0x20001580 is +0x300): emulates one frame; writes the line records at nes+0x5070. main_loop_tick calls it at 0x08006940, 0x08006b22, 0x08006f32
+0x0800b802 func smb1_rom_patch                       # (nes): patches SMB1's ROM copy in RAM; main_loop_tick's SMB1 load calls it after nes_init or smb1_state_restore
+0x0800bd08 func nes_state_save_core                  # (dst, nes): 0x55e8 B = nes+0 (0x2940), nes+0x5070 (0x2200, the line records), nes+0x9270 (0xaa8)
+0x0800bd36 func nes_state_restore_core               # (nes, -, src): inverse of nes_state_save_core
+0x0800bd78 func smb1_state_save                      # (statebuf, nes): core + 0x20 B, valid flag at +0x5608
+0x0800bda0 func smb1_state_restore                   # (nes, -, statebuf): if valid: nes_state_restore_core, then 0x20 B to *(nes+0xc4c)+0x1d00
+0x0800bea6 func smb2_state_save                      # (statebuf, nes, ram): core + nes+0x7270 (0x2000 CHR RAM) + ram+0x12d40 (0x8000 FDS RAM), valid flag at +0xf5e8
+0x0800beb8 func smb2_state_restore                   # (nes, ram, statebuf): if valid
+0x0800bf18 func smb2_disk_patch                      # (disk): stock's 3-byte patches to SMB2's game code, after main_loop_tick inflates the disk (*0x200010bc); the restore path skips both

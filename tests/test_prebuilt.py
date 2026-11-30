@@ -44,6 +44,20 @@ def test_amalgam_sleep():
     assert options.try_parse(["--device=amalgam", "--clock-only"]) is None
 
 
+def test_save_states():
+    # A Mario option for the C build; the amalgam and Zelda don't take it.
+    config = prebuilt.config_for(["--device=mario", "--save-states"])
+    assert config.defines == frozenset({"MARIO_SAVE_STATES"})
+    assert "saves" in config.name.split("-")
+    assert "-DMARIO_SAVE_STATES" in config.makefile()
+    assert options.try_parse(["--device=amalgam", "--save-states"]) is None
+    assert options.try_parse(["--device=zelda", "--save-states"]) is None
+    assert (
+        options.try_parse(["--device=mario", "--save-states", "--internal-only"])
+        is None
+    )
+
+
 def test_makefile():
     config = prebuilt.config_for(["--device=zelda", "--sd-bootloader", "--debug"])
     assert config.makefile() == (

@@ -33,6 +33,21 @@ build/gwprov-venv/bin/python tools/emu/mario_menu_test.py --gwemu-bin /path/to/g
 Screenshots go to `build/emu/shots_<bank2>/`. The script exits non-zero if a
 check fails.
 
+## Save states test
+
+```bash
+make PATCH_PARAMS="--device=mario --save-states"
+build/gwprov-venv/bin/python tools/emu/mario_saves_test.py --gwemu-bin /path/to/gwemu
+```
+
+Plays SMB1 and SMB2, switches off, then boots from the written copies (an
+empty battery) and checks both states, the second power-off and the fallback
+to the older copy (`--save-states` in the README). Stock programs pages with
+the quad command 0x38, which GWemu's default 64 MB chip (program opcode 0x3E)
+drops; the test needs a GWemu whose `hw/misc/gnw_h7b0_ospi.c` also keeps 0x38
+(the data-phase check, `s->pending_instr == 0x38`). GWemu has no watchdog, so
+the save's refreshes of stock's window watchdog need hardware.
+
 ## Zelda test
 
 ```bash

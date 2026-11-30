@@ -8,6 +8,9 @@
 #include "stm32h7xx_hal.h"
 #include "LzmaDec.h"
 #include <string.h>
+#if MARIO_SAVE_STATES
+#include "saves_mario.h"
+#endif
 
 #define MSP_ADDRESS 0x08000000
 
@@ -171,6 +174,10 @@ void game_select_switch(){
 #endif
 
 gamepad_t read_buttons() {
+#if MARIO_SAVE_STATES
+    // Before the first game loads: the states an empty battery lost.
+    mario_saves_restore();
+#endif
     gamepad_t gamepad = MODEL_SELECT(stock_mario_read_buttons, stock_zelda_read_buttons)();
 
 #if TRIPLE_BOOT

@@ -85,7 +85,13 @@ def parse(parser, argv):
         unknown = set(rest) if unknown is None else unknown & set(rest)
         # --clock-only makes GAME alone dual-boot (read_buttons), in both
         # firmwares, which takes GAME from Zelda and from the switch entry.
-        for flag in ("encrypt", "triple_boot", "relocate_stock", "clock_only"):
+        for flag in (
+            "encrypt",
+            "triple_boot",
+            "relocate_stock",
+            "clock_only",
+            "save_states",
+        ):
             if getattr(args, flag, None):
                 parser.error(
                     f"--{flag.replace('_', '-')} isn't supported with --device=amalgam"

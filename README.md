@@ -132,6 +132,7 @@ Options go in `PATCH_PARAMS`, e.g. `make PATCH_PARAMS="--device=zelda --no-facto
 | `--no-factory-test` | Remove the factory CHARGE AND KEY TEST screen and the 2 s wait at power-on. |
 | `--no-smb2` | Remove the SMB2 ROM. |
 | `--no-save` | Don't keep saves in external flash (8 KB). High scores and brightness/volume won't survive launching homebrew. |
+| `--save-states` | Keep SMB1's and SMB2's suspended games in external flash, so they survive an empty battery (see below). |
 | `--xip-minigame` | Run BALL's code from external flash (frees ~4.5 KB of internal flash). |
 | `--sleep-time=S` | Sleep after S seconds idle (1 to 1092). |
 | `--disable-sleep` | Never sleep. |
@@ -146,6 +147,25 @@ Options go in `PATCH_PARAMS`, e.g. `make PATCH_PARAMS="--device=zelda --no-facto
 | `--game-select-dual-boot-icon=PNG` | 96x48 icon for that entry (default: a retro-go logo). |
 | `--game-select-dual-boot-label=TEXT` | Draw TEXT on the entry instead of an icon. |
 | `--relocate-stock=ADDR` | Run the stock code from ADDR. For testing stock-code relocation; see `tools/emu/README.md`. |
+
+#### Save states (`--save-states`)
+
+Stock keeps a suspended SMB1 or SMB2 game in RAM only: switching the unit off
+keeps it, an empty battery or a reset loses it. With `--save-states`, switching
+off (the power button) also writes every changed state to external flash, and
+after a boot every game RAM has no state for gets it back, paused as before:
+
+* 24 KB inside the image, right in front of the NVRAM banks (high scores,
+  settings), so the firmware size in the header (what retro-go keeps clear
+  of) covers them. Like the NVRAM, flashing a whole image clears them.
+* Two copies per game (SMB1 4 KB each, SMB2 8 KB each), written in turn: the
+  newest stays while the other is written, and a broken copy falls back to the
+  other. A copy is LZ4-packed (SMB1 about 2.7 KB); SMB2's files from its disk
+  are stored as references into the disk (about 6 KB instead of 42 KB).
+* Not with `--internal-only`, `--encrypt` or `--device=amalgam`.
+* Only a game whose state changed is written.
+
+`tools/emu/mario_saves_test.py` checks it in GWemu (see `tools/emu/README.md`).
 
 ### Zelda options
 

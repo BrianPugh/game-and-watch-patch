@@ -24,6 +24,10 @@ from .utils import (
 )
 from .xip import XipUnit
 
+# --save-states: saves_mario.c's SAVES_SIZE, in the image right in front of
+# the NVRAM banks.
+SAVE_STATES_SIZE = 0x6000
+
 # BALL's code: its API (called from main_loop_tick), game, sound and save.
 # Its static constructor (zeroes 3 halfwords of ball_ctx) stays internal.
 BALL_UNIT = (0x0800_3350, 0x0800_45D2)
@@ -178,6 +182,13 @@ class MarioGnW(Device, name="mario"):
         )
         group.add_argument("--no-smb2", action="store_true", help="Remove SMB2 rom.")
         group.add_argument(
+            "--save-states",
+            action="store_true",
+            help="Keep SMB1's and SMB2's suspended games in external flash "
+            "(24KB in the image, in front of the NVRAM banks), so they survive "
+            "an empty battery. Written at power-off.",
+        )
+        group.add_argument(
             "--no-mario-song",
             action="store_true",
             help="Remove the mario song easter egg (~540KB of external data, ~2.7KB of internal code).",
@@ -256,6 +267,10 @@ class MarioGnW(Device, name="mario"):
 
         if args.internal_only and args.xip_minigame:
             parser.error("--xip-minigame needs external flash")
+        if args.save_states and args.internal_only:
+            parser.error("--save-states needs external flash")
+        if args.save_states and args.encrypt:
+            parser.error("--save-states isn't supported with --encrypt")
 
         if args.clock_only:
             args.slim = True
@@ -437,6 +452,16 @@ class MarioGnW(Device, name="mario"):
         self.internal.asm(0x49E0, "mov.w r1, #0x00000", expect="4:42e9afc9")
 
         self._tick_setting()
+
+        if self.args.save_states:
+            printi("Save SMB1's and SMB2's states to external flash at power-off.")
+            # power_off_handler: "bl nvram_commit".
+            self.internal.bl(0x71CA, "mario_saves_power_off", expect="4:70733e48")
+            # A game restored from flash fills its render caches with one frame
+            # once loaded: main_loop_tick's SMB1 load, "bl smb1_rom_patch" after
+            # smb1_state_restore, and its SMB2 load, "bl smb2_state_restore".
+            self.internal.bl(0x69EA, "mario_smb1_resumed", expect="4:cc0f3c9c")
+            self.internal.bl(0x6A6C, "mario_smb2_restore", expect="4:0fdea65a")
 
         if self.args.debug:
             # Override fault handlers for easier debugging via gdb.
@@ -995,9 +1020,10 @@ class MarioGnW(Device, name="mario"):
         self.write_rwdata(0x17DB4)
 
         # Shorten the external firmware. The NVRAM banks go at the end, after
-        # the compacted data; rounding the negative shift towards zero leaves
-        # them page aligned.
-        ext_shift = round_up_page(self.ext_space.shift)
+        # the compacted data (and --save-states' area); rounding the negative
+        # shift towards zero leaves them page aligned.
+        states = SAVE_STATES_SIZE if self.args.save_states else 0
+        ext_shift = round_up_page(self.ext_space.shift) + states
 
         if self.args.no_save:
             # Disable nvram loading
@@ -1053,3 +1079,25 @@ class MarioGnW(Device, name="mario"):
             )
         if not self.args.no_save:
             self.ext_space.note(0xFE000 + ext_shift, 0x2000, self.name, "NVRAM banks")
+        if self.args.save_states:
+            # Right in front of the NVRAM banks (or the end, with --no-save).
+            self._save_states(
+                len(self.external) - (0 if self.args.no_save else 0x2000) - states
+            )
+
+    def _save_states(self, offset):
+        """Where saves_mario.c keeps SMB1's and SMB2's states: 24 KB inside the
+        image, in front of the NVRAM banks, so the firmware size in the header
+        (what retro-go keeps clear of) covers them. Flashing a whole image
+        clears them, as it does the NVRAM."""
+        printi(f"Game states at 0x{offset:X} of external flash.")
+        # Erased: no copy.
+        self.external[offset : offset + SAVE_STATES_SIZE] = b"\xff" * SAVE_STATES_SIZE
+        self._point("MARIO_SAVES", offset)
+        self._point("MARIO_SAVES_SMB2", int(not self.args.no_smb2))
+        self.ext_space.note(
+            offset,
+            SAVE_STATES_SIZE,
+            self.name,
+            "SMB1/SMB2 states (written at power-off)",
+        )
